@@ -1,0 +1,28 @@
+{
+  "name": "jetson-vnc-client",
+  "version": "1.0.0",
+  "description": "Desktop VNC, SSH, SFTP, and Wi-Fi management client for NVIDIA Jetson Orin NX",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --check main.js && node --check diagnose.js && node --check debug_ssh.js && node -e \"const fs=require('fs'),{execFileSync}=require('child_process'); execFileSync(process.execPath,['--input-type=module','--check'],{input:fs.readFileSync('renderer.js'),stdio:['pipe','inherit','inherit']});\""
+  },
+  "keywords": [
+    "jetson",
+    "orin-nx",
+    "vnc",
+    "novnc",
+    "ssh",
+    "sftp",
+    "electron"
+  ],
+  "author": "Cencen <cerenyalcnkaya01@gmail.com>",
+  "license": "GPL-3.0-only",
+  "type": "commonjs",
+  "dependencies": {
+    "@novnc/novnc": "^1.7.0",
+    "electron": "^42.4.1",
+    "ssh2": "^1.17.0",
+    "ws": "^8.21.0"
+  }
+}

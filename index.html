@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jetson VNC Client</title>
+    <link rel="stylesheet" href="./fonts/inter.css">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+
+    <!-- Connection Screen -->
+    <div id="connection-overlay">
+        <div class="card">
+            <div class="logo-container">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z"
+                        stroke="#76b900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M2 10H22" stroke="#76b900" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    <path d="M7 15H7.01" stroke="#76b900" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+            </div>
+            <h1>Jetson Orin NX</h1>
+            <p class="subtitle">Connect to your device via VNC</p>
+
+            <form id="connect-form">
+                <div class="input-group">
+                    <label for="ip-address">IP ADDRESS</label>
+                    <input type="text" id="ip-address" placeholder="192.168.55.1" required>
+                </div>
+
+                <div style="display:flex; gap:16px;">
+                    <div class="input-group" style="flex:1;">
+                        <label for="ssh-user">SSH USER</label>
+                        <input type="text" id="ssh-user" placeholder="nvidia" required>
+                    </div>
+                    <div class="input-group" style="flex:1;">
+                        <label for="ssh-password">SSH PASSWORD</label>
+                        <input type="password" id="ssh-password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">VNC PASSWORD (Opsiyonel)</label>
+                    <input type="password" id="password" placeholder="••••••••">
+                </div>
+                <button type="submit" id="connect-btn">Connect</button>
+                <div class="error-message" id="error-msg"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- VNC Container -->
+    <div id="vnc-container"></div>
+
+    <!-- Toolbar (shown on hover at top) -->
+    <div id="toolbar">
+        <button id="fullscreen-btn" class="btn-toolbar">&#x26F6; Tam Ekran</button>
+        <button id="clipboard-btn" class="btn-toolbar">&#x1F4CB; Yapistir</button>
+        <button id="wifi-btn" class="btn-toolbar">&#x1F4F6; WiFi <span id="wifi-status-dot" class="status-dot offline"></span></button>
+        <button id="reboot-btn" class="btn-toolbar warning">&#x21BB; Yeniden Baslat</button>
+        <button id="shutdown-btn" class="btn-toolbar danger">&#x23FB; Kapat</button>
+        <button id="disconnect-btn" class="btn-toolbar danger">&#x2716; Baglanti Kes</button>
+    </div>
+
+    <!-- WiFi Settings Modal -->
+    <div id="wifi-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>&#x1F4F6; WiFi / Internet Ayarlari</h2>
+                <button id="wifi-modal-close" class="modal-close">&times;</button>
+            </div>
+
+            <div id="wifi-status-bar" class="wifi-status-bar">
+                <div class="wifi-status-item">
+                    <span class="wifi-status-label">WiFi:</span>
+                    <span id="wifi-conn-status" class="wifi-status-value">Kontrol ediliyor...</span>
+                </div>
+                <div class="wifi-status-item">
+                    <span class="wifi-status-label">Internet:</span>
+                    <span id="internet-conn-status" class="wifi-status-value">Kontrol ediliyor...</span>
+                </div>
+            </div>
+
+            <div class="wifi-section">
+                <div class="wifi-section-header">
+                    <h3>Mevcut Aglar</h3>
+                    <button id="wifi-scan-btn" class="btn-small">&#x1F504; Tara</button>
+                </div>
+                <div id="wifi-network-list" class="wifi-network-list">
+                    <div class="wifi-loading">Aglar taranıyor...</div>
+                </div>
+            </div>
+
+            <div class="wifi-section">
+                <h3>Manuel Baglanti</h3>
+                <div class="wifi-form">
+                    <div class="input-group">
+                        <label for="wifi-ssid">SSID (Ag Adi)</label>
+                        <input type="text" id="wifi-ssid" placeholder="WiFi ag adini girin">
+                    </div>
+                    <div class="input-group">
+                        <label for="wifi-pass">Sifre</label>
+                        <input type="password" id="wifi-pass" placeholder="WiFi sifresi">
+                    </div>
+                    <button id="wifi-connect-btn" class="btn-wifi-connect">Baglan ve Otomatik Ayarla</button>
+                </div>
+            </div>
+
+            <div id="wifi-result-msg" class="wifi-result-msg hidden"></div>
+        </div>
+    </div>
+    <!-- File Drop Zone Overlay -->
+    <div id="drop-zone" class="drop-zone hidden">
+        <div class="drop-zone-content">
+            <div class="drop-zone-icon">&#x1F4E5;</div>
+            <div class="drop-zone-text">Dosyalari buraya birakin</div>
+            <div class="drop-zone-subtext">Jetson'a SFTP ile transfer edilecek</div>
+        </div>
+    </div>
+
+    <!-- File Transfer Progress Toast -->
+    <div id="transfer-toast" class="transfer-toast hidden">
+        <div class="transfer-toast-header">
+            <span id="transfer-toast-title">&#x1F4E4; Dosya Transferi</span>
+            <button id="transfer-toast-close" class="transfer-toast-close">&times;</button>
+        </div>
+        <div class="transfer-toast-body">
+            <div class="transfer-progress-bar">
+                <div id="transfer-progress-fill" class="transfer-progress-fill"></div>
+            </div>
+            <div id="transfer-status-text" class="transfer-status-text">Hazirlaniyor...</div>
+        </div>
+    </div>
+
+    <script>
+        window.ipcRenderer = require('electron').ipcRenderer;
+    </script>
+    <script type="module" src="./renderer.js"></script>
+</body>
+
+</html>
