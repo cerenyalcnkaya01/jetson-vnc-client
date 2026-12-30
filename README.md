@@ -1,6 +1,6 @@
 <div align="center">
 
-# Jetson Orin NX VNC Client 
+# Jetson Orin NX VNC Client
 
 **NVIDIA Jetson Orin NX için Electron tabanlı masaüstü VNC, SSH, SFTP ve Wi-Fi yönetim istemcisi.**
 
